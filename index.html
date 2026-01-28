@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Luminê</title>
+    
+    <link rel="icon" type="image/svg+xml" sizes="16x16" href="icon16.svg">
+    <link rel="icon" type="image/svg+xml" sizes="32x32" href="icon32.svg">
+    <link rel="icon" type="image/svg+xml" sizes="96x96" href="icon96.svg">
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; scroll-behavior: smooth; }
+        body { font-family: 'Poppins', sans-serif; padding-top: 60px; background-color: #ffffff; color: #333; overflow-x: hidden; width: 100%; }
+        
+        header { position: fixed; top: 0; left: 0; width: 100%; height: 60px; background-color: rgb(214, 180, 190); display: flex; justify-content: space-between; align-items: center; padding: 0 15px; z-index: 4000; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .menu-btn { font-size: 28px; cursor: pointer; width: 50px; color: #ffffff; }
+        .logo img { max-height: 50px; width: auto; }
+        .cart-btn { background: none; border: none; cursor: pointer; display: flex; align-items: center; position: relative; width: 50px; justify-content: flex-end; }
+        .cart-btn img { height: 28px; width: auto; }
+        .cart-count { position: absolute; top: -5px; right: -5px; background-color: #ff4d94; color: white; font-size: 10px; font-weight: bold; width: 18px; height: 18px; border-radius: 50%; display: none; align-items: center; justify-content: center; z-index: 10; }
+        
+        .menu-lateral, .carrinho-lateral { position: fixed; top: 0; width: 280px; height: 100%; background-color: #ffffff; z-index: 5000; transition: 0.4s ease; padding: 40px 20px; box-shadow: 5px 0 15px rgba(0,0,0,0.1); }
+        .menu-lateral { left: -280px; }
+        .carrinho-lateral { right: -280px; box-shadow: -5px 0 15px rgba(0,0,0,0.1); display: flex; flex-direction: column; color: rgb(214, 180, 190); }
+        .menu-lateral.aberto { left: 0; }
+        .carrinho-lateral.aberto { right: 0; }
+        .fechar-menu { font-size: 30px; position: absolute; top: 15px; cursor: pointer; color: rgb(214, 180, 190); }
+        .esquerda { right: 20px; }
+        .direita { left: 20px; }
+        
+        .menu-lateral a { display: block; padding: 15px 0; color: #333; text-decoration: none; font-weight: 600; font-size: 18px; border-bottom: 1px solid #f2f2f2; transition: 0.3s color ease; cursor: pointer; }
+        .menu-lateral a:hover { color: rgb(214, 180, 190); }
+
+        .lista-carrinho { flex: 1; overflow-y: auto; margin-top: 20px; }
+        .item-cart { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #f2f2f2; color: rgb(214, 180, 190); }
+        .item-cart img { width: 50px; height: 50px; border-radius: 5px; object-fit: cover; }
+        .cupom-cart { background: #f9f9f9; padding: 15px; border-radius: 10px; margin-top: 10px; }
+        .cupom-cart label { display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: rgb(214, 180, 190); }
+        .cupom-cart input { width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 5px; color: #555; }
+        .total-cart-box { margin-top: 20px; padding-top: 15px; border-top: 2px solid #f2f2f2; color: rgb(214, 180, 190); }
+        .btn-zap-cart { width: 100%; background-color: rgb(214, 180, 190); color: white; border: none; padding: 12px; border-radius: 8px; font-weight: 700; cursor: pointer; margin-top: 10px; text-transform: uppercase; }
+        
+        .produtos-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; padding: 12px; max-width: 1200px; margin: 0 auto 30px auto; }
+        @media (min-width: 768px) { .produtos-grid { grid-template-columns: repeat(4, 1fr); gap: 20px; } }
+        
+        .produto-card { background: #fff; border: 1px solid #f2f2f2; border-radius: 15px; padding: 10px; text-align: center; display: flex; flex-direction: column; height: 100%; }
+        .produto-card img { width: 100%; border-radius: 10px; margin-bottom: 8px; }
+        .produto-nome { font-size: 15px; font-weight: 600; min-height: 36px; display: flex; align-items: center; justify-content: center; color: #000000; }
+        .produto-preco { font-size: 18px; font-weight: 700; margin-bottom: 10px; color: #333; }
+        .btn-comprar { background-color: rgb(214, 180, 190); color: #ffffff; border: none; padding: 10px; font-size: 12px; border-radius: 8px; font-weight: 700; text-transform: uppercase; cursor: pointer; }
+        .btn-vitrine-carrinho { background-color: #f8f8f8; border: 1px solid #ddd; color: #555; margin-bottom: 6px; margin-top: auto; padding: 10px; font-size: 12px; border-radius: 8px; font-weight: 700; text-transform: uppercase; cursor: pointer; }
+        
+        .banner-container { width: 100%; position: relative; line-height: 0; overflow: hidden; }
+        .banner-container img { width: 100%; height: auto; position: absolute; top: 0; left: 0; opacity: 0; transition: opacity 1s ease; }
+        .banner-container img.active { opacity: 1; position: relative; }
+        
+        .marquee-container { width: 100%; height: 60px; display: flex; align-items: center; overflow: hidden; }
+        .marquee-text { white-space: nowrap; font-size: 20px; font-weight: 700; color: rgb(142, 118, 125); animation: scroll-left 20s linear infinite; }
+        @keyframes scroll-left { 0% { transform: translateX(100%); } 100% { transform: translateX(-150%); } }
+        
+        .centro-imagem img { width: 100%; height: auto; display: block; }
+        .info-adicional { width: 100%; display: flex; justify-content: center; padding: 20px 0 20px 0; }
+        .info-adicional img { width: 100%; max-width: 300px; height: auto; display: block; }
+
+        .garantia-secao { width: 100%; max-width: 600px; margin: 0 auto 40px auto; padding: 0 20px; }
+        .garantia-header { color: rgb(214, 180, 190); font-weight: 700; font-size: 18px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #f2f2f2; padding-bottom: 10px; }
+        .garantia-conteudo { max-height: 0; overflow: hidden; transition: max-height 0.3s ease-out; font-size: 13px; line-height: 1.6; color: #666; }
+        .garantia-conteudo.aberto { max-height: 500px; padding-top: 15px; }
+        .garantia-conteudo b { color: #333; }
+        
+        footer { background-color: rgb(214, 180, 190); width: 100%; padding: 20px 15px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+        .footer-atendimento, .footer-credito { max-width: 180px; height: auto; }
+        
+        #telaCompra, #telaDados { position: fixed; top: 60px; left: 0; width: 100%; height: calc(100% - 60px); background-color: #ffffff; z-index: 3000; display: none; flex-direction: column; overflow-y: auto; padding-bottom: 40px; }
+        .compra-container { display: flex; flex-direction: column; align-items: center; padding: 20px; text-align: center; }
+        .compra-imagem { width: 100%; max-width: 350px; border-radius: 15px; margin-bottom: 20px; }
+        .compra-nome { font-size: 20px; font-weight: 700; margin-bottom: 5px; color: rgb(214, 180, 190); }
+        .compra-preco { font-size: 22px; font-weight: 700; color: rgb(173, 140, 147); margin-bottom: 25px; }
+        .compra-botoes { width: 100%; max-width: 350px; display: flex; flex-direction: column; gap: 10px; margin: 0 auto; }
+        .compra-botoes button { border-radius: 8px; font-weight: 700; text-transform: uppercase; cursor: pointer; width: 100%; border: none; padding: 15px; }
+        .btn-adicionar { background-color: #f8f8f8; font-size: 14px; border: 1px solid #ddd; color: #555; }
+        .btn-comprar-final { background-color: rgb(214, 180, 190); font-size: 15px; color: #ffffff; }
+        .btn-voltar-checkout { background-color: rgb(142, 118, 125); font-size: 15px; color: #ffffff; }
+        
+        #telaDados { z-index: 3100; padding: 30px 20px; }
+        .campo-dados { width: 100%; max-width: 350px; margin: 0 auto; text-align: left; }
+        .campo-dados label { display: block; margin-top: 15px; font-weight: 600; font-size: 14px; }
+        .campo-dados input { width: 100%; padding: 12px; margin-top: 5px; border: 1px solid #ddd; border-radius: 8px; font-family: 'Poppins', sans-serif; }
+        
+        .controle-qtd { display: flex; align-items: center; gap: 20px; margin: 15px 0; }
+        .btn-qtd { width: 35px; height: 35px; border-radius: 50%; border: 1px solid rgb(142, 118, 125); background: none; color: rgb(142, 118, 125); font-weight: 700; cursor: pointer; }
+        
+        .overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 4500; display: none; }
+        .overlay.ativo { display: block; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="menu-btn" onclick="toggleMenu('menuLateral')">☰</div>
+        <div class="logo"><img src="logo.png"></div>
+        <button class="cart-btn" onclick="toggleMenu('carrinhoLateral')">
+            <img src="carrinholumine.svg">
+            <div class="cart-count" id="cartCount">0</div>
+        </button>
+    </header>
+
+    <div class="menu-lateral" id="menuLateral">
+        <span class="fechar-menu esquerda" onclick="toggleMenu('menuLateral')">×</span>
+        <nav style="margin-top: 40px;">
+            <a onclick="fecharTudo(); window.scrollTo(0,0);">Início</a>
+            <a href="#vitrine-secao" onclick="fecharTudo()">Vitrine</a>
+            <a onclick="irGarantia()">Termos de Garantia</a>
+        </nav>
+    </div>
+
+    <div class="carrinho-lateral" id="carrinhoLateral">
+        <span class="fechar-menu direita" onclick="toggleMenu('carrinhoLateral')">×</span>
+        <h2 style="margin-top: 40px;">Meu Carrinho</h2>
+        <div class="lista-carrinho" id="listaCarrinho"></div>
+        
+        <div class="cupom-cart">
+            <label>NOME COMPLETO:</label>
+            <input type="text" id="nomeCarrinho" placeholder="Digite seu nome" oninput="renderCarrinho()">
+        </div>
+
+        <div class="cupom-cart">
+            <label>CUPOM:</label>
+            <input type="text" id="cupomNoCarrinho" placeholder="Digite aqui" oninput="renderCarrinho()">
+            <small id="avisoCupomCarrinho" style="color: red; font-size: 10px; display: none; margin-top: 5px;"></small>
+        </div>
+        <div class="total-cart-box">
+            <p style="font-weight:700;">Total: <span id="totalCarrinhoLateral">R$ 0,00</span></p>
+            <button class="btn-zap-cart" onclick="finalizarCarrinho()">Comprar Agora</button>
+        </div>
+    </div>
+
+    <div class="overlay" id="overlay" onclick="fecharTudo()"></div>
+
+    <div id="telaCompra"><div class="compra-container" id="conteudoCompra"></div></div>
+
+    <div id="telaDados">
+        <div class="campo-dados">
+            <h2 id="nomeNoCheckout" style="color:rgb(214, 180, 190); margin-bottom: 20px;"></h2>
+            <label>Nome completo:</label><input type="text" id="inputNome" placeholder="Digite seu nome" oninput="calcTotal()">
+            <label>Cupom:</label><input type="text" id="inputCupom" placeholder="Digite seu cupom" oninput="calcTotal()">
+            <label>Quantidade:</label>
+            <div class="controle-qtd">
+                <button class="btn-qtd" onclick="altQtd(-1)">-</button>
+                <span id="labelQtd" style="font-size:18px; font-weight:700;">1</span>
+                <button class="btn-qtd" onclick="altQtd(1)">+</button>
+            </div>
+            <div style="background: #f9f9f9; padding: 15px; border-radius: 10px; margin: 20px 0;">
+                <p>Total a pagar:</p>
+                <p id="totalFinalZap" style="font-size:24px; font-weight:700; color:rgb(142, 118, 125);">R$ 0,00</p>
+                <small id="avisoCupom" style="color: red; font-size: 10px; display: none;"></small>
+            </div>
+            <div class="compra-botoes">
+                <button class="btn-comprar-final" onclick="enviarPedido()">Enviar para WhatsApp</button>
+                <button class="btn-voltar-checkout" onclick="fecharDados()">Voltar</button>
+            </div>
+        </div>
+    </div>
+
+    <main id="corpoSite">
+        <section class="banner-container" id="slider">
+            <img src="banner.png" class="active"><img src="banner2.png"><img src="banner3.png">
+        </section>
+        <section class="marquee-container">
+            <div class="marquee-text">Retirada no Salão Neta Oliveira • Jaíba/MG</div>
+        </section>
+        <section class="centro-imagem" id="vitrine-secao"><img src="Novidades.png" style="max-width:120px; margin:0 auto;"></section>
+        <section class="produtos-grid" id="gridProdutos"></section>
+        <section class="info-adicional"><img src="informacoes.svg"></section>
+
+        <section class="garantia-secao" id="secaoGarantia">
+            <div class="garantia-header" onclick="toggleGarantia()">
+                <span>Termos de garantia</span>
+                <span id="garantiaIcon">+</span>
+            </div>
+            <div class="garantia-conteudo" id="garantiaConteudo">
+                <p>Oferecemos <b>1 ano de garantia</b> a partir da data da compra.</p><br>
+                <p><b>- Cobertura ( COBRIMOS )</b></p>
+                <p>* Defeitos de fabricação.</p>
+                <p>* Descoloração ou descascamento do banho.</p><br>
+                <p><b>- Exclusões ( NÃO COBRIMOS )</b></p>
+                <p>* Peças quebradas, amassadas, riscadas ou que sofram algum dano de impacto.</p>
+                <p>* Danos causados por qualquer tipo de mau uso.</p>
+            </div>
+        </section>
+
+        <footer>
+            <img src="atendimentoaocliente.svg" class="footer-atendimento">
+            <img src="meucredito.svg" class="footer-credito">
+        </footer>
+    </main>
+
+    <script>
+        const API_URL = "https://script.google.com/macros/s/AKfycbyepyHixS2F6LDK8GE3YyliHKYCBkWM_YqZviqxBtLD3z3WFUgxgEbNMQHRiHirLpGSAg/exec";
+
+        let carrinhoItems = [];
+        let listaCupons = [];
+        let usuariosCupons = JSON.parse(localStorage.getItem('usuariosCupons') || "[]");
+        let precoUnico = 0; let nomeProduto = ""; let imgProduto = ""; let qtdDesejada = 1;
+
+        function toggleGarantia() {
+            const cont = document.getElementById('garantiaConteudo');
+            const icon = document.getElementById('garantiaIcon');
+            cont.classList.toggle('aberto');
+            icon.innerText = cont.classList.contains('aberto') ? "-" : "+";
+        }
+
+        function irGarantia() {
+            fecharTudo();
+            const secao = document.getElementById('secaoGarantia');
+            secao.scrollIntoView({ behavior: 'smooth' });
+            const cont = document.getElementById('garantiaConteudo');
+            if (!cont.classList.contains('aberto')) {
+                toggleGarantia();
+            }
+        }
+
+        async function carregarDados() {
+            fetch(API_URL + "?action=registrarAcesso").catch(e => console.log("Erro contador"));
+            try {
+                const response = await fetch(API_URL);
+                const dados = await response.json();
+                listaCupons = dados.cupons;
+                const grid = document.getElementById('gridProdutos');
+                grid.innerHTML = "";
+                dados.produtos.forEach(prod => {
+                    grid.innerHTML += `
+                        <div class="produto-card">
+                            <img src="${prod.img}" class="img-p">
+                            <div class="produto-nome">${prod.nome}</div>
+                            <div class="produto-preco">R$ ${prod.valor.toFixed(2).replace('.', ',')}</div>
+                            <button class="btn-vitrine-carrinho" onclick="addCarrinho('${prod.nome}', ${prod.valor}, '${prod.img}')">Adicionar ao carrinho</button>
+                            <button class="btn-comprar" onclick="abrirCompra(this)">Comprar Agora</button>
+                        </div>`;
+                });
+            } catch (e) { console.error(e); }
+        }
+
+        function toggleMenu(id) { document.getElementById(id).classList.toggle('aberto'); document.getElementById('overlay').classList.toggle('ativo'); }
+        function fecharTudo() { document.getElementById('menuLateral').classList.remove('aberto'); document.getElementById('carrinhoLateral').classList.remove('aberto'); document.getElementById('overlay').classList.remove('ativo'); fecharTelas(); }
+        function fecharTelas() { document.getElementById('corpoSite').style.display = 'block'; document.getElementById('telaCompra').style.display = 'none'; document.getElementById('telaDados').style.display = 'none'; }
+        function fecharDados() { document.getElementById('telaDados').style.display = 'none'; document.getElementById('telaCompra').style.display = 'flex'; }
+
+        function addCarrinho(nome, valor, img) {
+            carrinhoItems.push({nome, valor, img});
+            const count = document.getElementById('cartCount');
+            count.style.display = 'flex';
+            count.innerText = carrinhoItems.length;
+            renderCarrinho();
+        }
+
+        function getValidaCupom(codigo, nomeUsuario, idAviso) {
+            if (!codigo) return 0;
+            const codMin = codigo.toLowerCase().trim();
+            const cp = listaCupons.find(c => c.codigo === codMin);
+            const aviso = document.getElementById(idAviso);
+            if (aviso) aviso.style.display = "none";
+            
+            if (!cp) return 0;
+            if (cp.quantidade <= 0) { 
+                if(aviso){aviso.innerText = "cupom esgotado!"; aviso.style.display = "block";} 
+                return 0; 
+            }
+            
+            const jaUsou = usuariosCupons.find(u => u.nome.toLowerCase() === nomeUsuario.toLowerCase() && u.cupom === codMin);
+            if (jaUsou) { 
+                if(aviso){aviso.innerText = "você já utilizou este cupom!"; aviso.style.display = "block";} 
+                return 0; 
+            }
+            
+            return cp.desconto;
+        }
+
+        function renderCarrinho() {
+            const lista = document.getElementById('listaCarrinho');
+            lista.innerHTML = "";
+            let total = 0;
+            carrinhoItems.forEach((item, idx) => {
+                total += item.valor;
+                lista.innerHTML += `<div class="item-cart"><img src="${item.img}"><div style="flex:1;"><p style="font-size:14px; font-weight:600;">${item.nome}</p><span>R$ ${item.valor.toFixed(2).replace('.', ',')}</span></div><button onclick="removerItem(${idx})" style="background:none; border:none; color:red; font-size:20px; cursor:pointer;">×</button></div>`;
+            });
+            
+            const cod = document.getElementById('cupomNoCarrinho').value.trim();
+            const nomeCli = document.getElementById('nomeCarrinho').value.trim();
+            
+            const desconto = getValidaCupom(cod, nomeCli, 'avisoCupomCarrinho');
+            if(desconto > 0) total = total * (1 - desconto);
+            
+            document.getElementById('totalCarrinhoLateral').innerText = "R$ " + total.toLocaleString('pt-BR', {minimumFractionDigits: 2});
+        }
+
+        function removerItem(idx) { carrinhoItems.splice(idx, 1); if(carrinhoItems.length === 0) document.getElementById('cartCount').style.display = 'none'; else document.getElementById('cartCount').innerText = carrinhoItems.length; renderCarrinho(); }
+
+        function finalizarCarrinho() {
+            if(carrinhoItems.length === 0) return alert("seu carrinho está vazio!");
+            
+            const nomeCliente = document.getElementById('nomeCarrinho').value.trim();
+            const cupomUsado = document.getElementById('cupomNoCarrinho').value.trim().toLowerCase();
+            
+            if(!nomeCliente) return alert("Por favor, digite seu NOME COMPLETO no carrinho!");
+
+            const d = getValidaCupom(cupomUsado, nomeCliente, 'avisoCupomCarrinho');
+            if (cupomUsado && d > 0) {
+                usuariosCupons.push({nome: nomeCliente.toLowerCase(), cupom: cupomUsado});
+                localStorage.setItem('usuariosCupons', JSON.stringify(usuariosCupons));
+            }
+
+            let texto = `Olá Lumine! Meu nome é *${nomeCliente}*. Gostaria de encomendar:\n\n`;
+            carrinhoItems.forEach(i => { texto += `- ${i.nome} (R$ ${i.valor.toFixed(2).replace('.', ',')})\n  *Foto:* ${i.img}\n`; });
+            texto += `\n*Total: ${document.getElementById('totalCarrinhoLateral').innerText}*`;
+            
+            window.open(`https://api.whatsapp.com/send?phone=5538998807658&text=${encodeURIComponent(texto)}`, '_blank');
+        }
+
+        function abrirCompra(botao) {
+            const card = botao.closest('.produto-card');
+            const img = card.querySelector('.img-p').src;
+            imgProduto = img;
+            nomeProduto = card.querySelector('.produto-nome').innerText;
+            const precoStr = card.querySelector('.produto-preco').innerText;
+            precoUnico = parseFloat(precoStr.replace("R$ ", "").replace(".", "").replace(",", "."));
+            document.getElementById('conteudoCompra').innerHTML = `<img src="${img}" class="compra-imagem"><h2 class="compra-nome">${nomeProduto}</h2><p class="compra-preco">${precoStr}</p><div class="compra-botoes"><button class="btn-adicionar" onclick="addCarrinho('${nomeProduto}', ${precoUnico}, '${img}')">Adicionar ao carrinho</button><button class="btn-comprar-final" onclick="abrirDados()">Comprar Agora</button><button class="btn-voltar-checkout" onclick="fecharTelas()">Voltar para a Loja</button></div>`;
+            document.getElementById('corpoSite').style.display = 'none';
+            document.getElementById('telaCompra').style.display = 'flex';
+        }
+
+        function abrirDados() { document.getElementById('telaCompra').style.display = 'none'; document.getElementById('telaDados').style.display = 'flex'; document.getElementById('nomeNoCheckout').innerText = nomeProduto; qtdDesejada = 1; document.getElementById('labelQtd').innerText = qtdDesejada; calcTotal(); }
+        function altQtd(v) { qtdDesejada += v; if(qtdDesejada < 1) qtdDesejada = 1; document.getElementById('labelQtd').innerText = qtdDesejada; calcTotal(); }
+
+        function calcTotal() {
+            let t = precoUnico * qtdDesejada;
+            const d = getValidaCupom(document.getElementById('inputCupom').value.trim(), document.getElementById('inputNome').value.trim(), 'avisoCupom');
+            if(d > 0) t = t * (1 - d);
+            document.getElementById('totalFinalZap').innerText = "R$ " + t.toLocaleString('pt-BR', {minimumFractionDigits: 2});
+        }
+
+        async function enviarPedido() {
+            const nInput = document.getElementById('inputNome');
+            const cpInput = document.getElementById('inputCupom');
+            const n = nInput.value.trim();
+            const cp = cpInput.value.trim().toLowerCase();
+            const t = document.getElementById('totalFinalZap').innerText;
+
+            if(!n) return alert("diga seu nome!");
+
+            const d = getValidaCupom(cp, n, 'avisoCupom');
+            if (cp && d > 0) {
+                usuariosCupons.push({nome: n.toLowerCase(), cp});
+                localStorage.setItem('usuariosCupons', JSON.stringify(usuariosCupons));
+            }
+
+            const dados = { nome: n, produto: nomeProduto, quantidade: qtdDesejada, valorTotal: t, cupom: cp || "nenhum" };
+            try {
+                fetch(API_URL, { method: 'POST', mode: 'no-cors', body: JSON.stringify(dados) });
+                const msg = `Olá! Meu nome é *${n}*.\n*Produto:* ${nomeProduto}\n*Foto:* ${imgProduto}\n*Qtd:* ${qtdDesejada}\n*Total: ${t}*`;
+                window.open(`https://api.whatsapp.com/send?phone=5538998807658&text=${encodeURIComponent(msg)}`, '_blank');
+                fecharTelas();
+            } catch (e) { console.error(e); }
+        }
+
+        const banners = document.querySelectorAll('#slider img');
+        let iB = 0; setInterval(() => { banners[iB].classList.remove('active'); iB = (iB + 1) % banners.length; banners[iB].classList.add('active'); }, 8000);
+        carregarDados();
+    </script>
+</body>
+</html>
